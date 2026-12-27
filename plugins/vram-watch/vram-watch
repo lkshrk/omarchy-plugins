@@ -1,0 +1,148 @@
+#!/bin/bash
+# Usage: vram-watch [--once]; warns before the NVIDIA open driver's VA-space bugs hit (open-gpu-kernel-modules #1453, #1396).
+
+set -uo pipefail
+
+declare -A conf=(
+  [gpu]=0 [interval]=10 [kernel_alerts]=1
+  [vram_warn]=88 [vram_critical]=94 [vram_reset]=83
+  [bar1_warn]=85 [bar1_critical]=95 [bar1_reset]=80
+)
+conf_file=${VRAM_WATCH_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/vram-watch.conf}
+
+if [[ -r $conf_file ]]; then
+  while IFS='=' read -r key value || [[ -n $key ]]; do
+    key=${key//[[:space:]]/}
+    value=${value//[[:space:]]/}
+    [[ -z $key || $key == '#'* ]] && continue
+    if [[ -n ${conf[$key]:-} && $value =~ ^(0|[1-9][0-9]{0,3})$ ]]; then
+      conf[$key]=$value
+    else
+      echo "ignored in $conf_file: $key=$value" >&2
+    fi
+  done < "$conf_file"
+fi
+(( conf[interval] > 0 )) || conf[interval]=10
+
+vram_level=0
+bar_level=0
+level=0
+card_id=0
+kernel_card=0
+kernel_last=-60
+journal_pid=
+
+smi() { timeout 5 nvidia-smi "$@" 2>/dev/null; }
+
+memory() {
+  smi -i "${conf[gpu]}" -q -d MEMORY | awk '
+    /FB Memory Usage/ { s = "fb" } /BAR1 Memory Usage/ { s = "bar" } /Conf Compute/ { s = "" }
+    s && $1 == "Total" { t[s] = $3 } s && $1 == "Used" { u[s] = $3 }
+    END { if (t["fb"] > 0 && t["bar"] > 0) print u["fb"], t["fb"], u["bar"], t["bar"] }'
+}
+
+top_users() {
+  smi pmon -i "${conf[gpu]}" -c 1 -s m | awk '!/^#/ && $4 ~ /^[0-9]+$/ { print $2, $4 }' |
+    sort -k2 -nr | head -3 |
+    while read -r pid mib; do
+      name=$(ps -o comm= -p "$pid" 2>/dev/null)
+      printf '%s %s MB\n' "${name:-pid $pid}" "$mib"
+    done
+}
+
+# Notification bodies are markup.
+plain() { sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' <<<"$1"; }
+
+# replace-id urgency icon title body -> new id
+notify() {
+  notify-send --app-name="VRAM Watch" --icon="$3" --urgency="$2" --print-id --replace-id="$1" \
+    -- "$4" "$(plain "$5")" 2>/dev/null || echo "$1"
+}
+
+# value warn critical reset current -> new level; between reset and warn the level holds.
+level_for() {
+  if (( $1 >= $3 )); then echo 2
+  elif (( $1 >= $2 )); then echo $(( $5 < 1 ? 1 : $5 ))
+  elif (( $1 < $4 )); then echo 0
+  else echo "$5"
+  fi
+}
+
+# NVRM errors come minutes before the BAR1 lockup; an Xid at least names what just happened.
+kernel_error() {
+  echo "kernel: $1" >&2
+  (( SECONDS - kernel_last < 60 )) && return
+  kernel_last=$SECONDS
+  kernel_card=$(notify "$kernel_card" critical dialog-warning "NVIDIA driver error" "$1
+Save your work: a GPU lockup may follow.")
+}
+
+check_memory() {
+  local used total bar_used bar_total pct bar_pct new state users
+  read -r used total bar_used bar_total < <(memory)
+  if [[ ! "${used:-x}${total:-x}${bar_used:-x}${bar_total:-x}" =~ ^[0-9]+$ ]]; then
+    echo "no memory reading for GPU ${conf[gpu]} from nvidia-smi" >&2
+    return 1
+  fi
+  pct=$(( used * 100 / total ))
+  bar_pct=$(( bar_used * 100 / bar_total ))
+  state="VRAM ${used} / ${total} MB (${pct}%), BAR1 ${bar_pct}%"
+
+  if [[ ${1:-} == --once ]]; then
+    echo "$state"
+    top_users
+    return 0
+  fi
+
+  vram_level=$(level_for "$pct" "${conf[vram_warn]}" "${conf[vram_critical]}" "${conf[vram_reset]}" "$vram_level")
+  bar_level=$(level_for "$bar_pct" "${conf[bar1_warn]}" "${conf[bar1_critical]}" "${conf[bar1_reset]}" "$bar_level")
+  new=$(( vram_level > bar_level ? vram_level : bar_level ))
+
+  if (( new > level )); then
+    users=$(top_users | sed 's/^/• /')
+    if (( new == 2 )); then
+      card_id=$(notify "$card_id" critical video-display "GPU memory critical" "${state}
+Save your work and close apps now.
+${users}")
+    else
+      card_id=$(notify "$card_id" normal video-display "GPU memory almost full" "${state}
+Close apps or lower a game's texture quality.
+${users}")
+    fi
+    echo "level $new: $state" >&2
+  elif (( new == 0 && level > 0 )); then
+    echo "back to normal: $state" >&2
+    card_id=0
+  fi
+  level=$new
+}
+
+if [[ ${1:-} == --once ]]; then
+  check_memory --once
+  exit
+fi
+
+trap '[[ -z $journal_pid ]] || kill "$journal_pid" 2>/dev/null; exit 0' TERM INT HUP
+if (( conf[kernel_alerts] )); then
+  exec {journal}< <(exec journalctl -k -f -n 0 -o cat --grep='Xid|NVRM: (?!loading NVIDIA)' 2>/dev/null)
+  journal_pid=$!
+fi
+
+while true; do
+  wait_for=${conf[interval]}
+  check_memory || wait_for=60
+  until=$(( SECONDS + wait_for ))
+  while (( SECONDS < until )); do
+    if [[ -n $journal_pid ]]; then
+      if IFS= read -r -t $(( until - SECONDS )) -u "$journal" line; then
+        kernel_error "$line"
+      elif (( $? <= 128 )); then
+        echo "kernel log ended, driver errors are no longer watched" >&2
+        journal_pid=
+      fi
+    else
+      sleep $(( until - SECONDS )) &
+      wait $!
+    fi
+  done
+done

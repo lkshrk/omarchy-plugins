@@ -5,6 +5,7 @@ A collection of [Omarchy](https://omarchy.org) shell plugins in one repo.
 | Plugin | What it does |
 |---|---|
 | [Confirm Dialog](plugins/confirm) | Yes/no dialog for scripts, in Omarchy's look |
+| [VRAM Watch](plugins/vram-watch) | Warns before a full NVIDIA GPU freezes the desktop |
 
 ## Install
 
@@ -31,6 +32,7 @@ omarchy plugin enable lkshrk.confirm
 ```bash
 tests/check.sh                    # validate with the installed Omarchy
 tests/check.sh <omarchy checkout> # also install every plugin, if that checkout supports it
+tests/vram-watch.sh                # test VRAM Watch with fake GPU tools
 ```
 
 ## Licence

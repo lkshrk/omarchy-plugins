@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "lkshrk.vram-watch",
+  "name": "VRAM Watch",
+  "version": "1.0.0",
+  "author": "lkshrk",
+  "description": "Warns before a full NVIDIA GPU freezes the desktop",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}

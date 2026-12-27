@@ -3,7 +3,7 @@ local options = { mouse = true, raise = true, cover = true, game_tag = "game", h
 
 -- Where a shortcut last left the mouse on each screen, and in the game.
 local left, in_game = {}, nil
-local generation = 0
+local generation, settling = 0, false
 
 local function is_game(w)
   for _, t in ipairs(type(w.tags) == "table" and w.tags or {}) do
@@ -23,19 +23,25 @@ local function on(monitor, pos)
   return pos.x >= b.x and pos.x < b.x + b.w and pos.y >= b.y and pos.y < b.y + b.h
 end
 
--- Read before the focus changes; returns where the mouse belongs afterwards, or nil to leave it alone.
-local function plan(monitor, w)
+local function snapshot()
+  return { from = hl.get_monitor_at_cursor(), pos = hl.get_cursor_pos(), active = hl.get_active_window(), in_game = in_game }
+end
+
+-- Needs the state from before the focus changes; returns where the mouse belongs afterwards, or nil to leave it alone.
+local function plan(monitor, w, before)
   if not options.mouse then return end
-  local from, pos = hl.get_monitor_at_cursor(), hl.get_cursor_pos()
+  before = before or snapshot()
+  local from, pos, active = before.from, before.pos, before.active
   if not monitor or not from or not pos then return end
-  local active = hl.get_active_window()
   local leaving = active and is_game(active) and active.monitor and active.monitor.name == from.name
   local entering = w and is_game(w)
   if leaving and entering then return end
   if leaving then in_game = { x = pos.x, y = pos.y } end
-  if from.name == monitor.name and not (entering and in_game) then return end
+  local spot = entering and before.in_game or nil
+  if from.name == monitor.name and not spot then return end
   left[from.name] = { x = pos.x, y = pos.y }
-  local b, spot = bounds(monitor), entering and in_game or left[monitor.name]
+  local b = bounds(monitor)
+  spot = spot or left[monitor.name]
   if not spot or not on(monitor, spot) then spot = { x = b.x + b.w / 2, y = b.y + b.h / 2 } end
   return { x = math.floor(spot.x), y = math.floor(spot.y), monitor = monitor }
 end
@@ -48,11 +54,14 @@ end
 local function hold(target, spot)
   generation = generation + 1
   local current = generation
+  settling = true
   hl.timer(function()
     if current ~= generation then return end
+    settling = false
     local w, active, pos = target(), hl.get_active_window(), hl.get_cursor_pos()
     if w and w.mapped and (not active or active.address ~= w.address) then hl.dispatch(hl.dsp.focus({ window = w })) end
     if spot and pos and not on(spot.monitor, pos) then move(spot) end
+    if w and is_game(w) then in_game = nil end
   end, { timeout = options.hold_ms, type = "oneshot" })
 end
 
@@ -80,6 +89,18 @@ function M.workspace(name)
   end
 end
 
+function M.monitor(selector)
+  return function()
+    local before = snapshot()
+    hl.dispatch(hl.dsp.focus({ monitor = selector }))
+    local w, monitor = hl.get_active_window(), hl.get_active_monitor()
+    if w and monitor and (not w.monitor or w.monitor.name ~= monitor.name) then w = nil end
+    local spot = plan(monitor, w, before)
+    move(spot)
+    hold(function() return w and hl.get_window("address:" .. w.address) end, spot)
+  end
+end
+
 -- Global so scripts and shell plugins can call it through hyprctl dispatch, which needs a dispatcher back.
 function switch_window(selector)
   local w = hl.get_window(selector)
@@ -88,6 +109,11 @@ function switch_window(selector)
   move(spot)
   hold(function() return hl.get_window(selector) end, spot)
   return hl.dsp.no_op()
+end
+
+-- The spot is used up once the game has focus again, unless the game only grabs it back during a switch.
+local function forget_spot(w)
+  if w and not settling and is_game(w) then in_game = nil end
 end
 
 -- Hyprland lets a focused floating window stay drawn over a fullscreen one; refocusing the fullscreen window sends them back under it.
@@ -111,6 +137,7 @@ function M.setup(user)
     if type(value) ~= type(options[key]) then error("focus: unknown or wrong option: " .. tostring(key), 2) end
     options[key] = value
   end
+  if options.mouse then hl.on("window.active", forget_spot) end
   if options.cover then hl.on("window.active", cover) end
   if options.raise then hl.on("window.active", raise) end
 end

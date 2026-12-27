@@ -2,7 +2,7 @@
 
 Makes focus behave when you use shortcuts, several screens and floating windows.
 
-- **Mouse follows shortcuts:** switching to a workspace or window on another screen moves the
+- **Mouse follows shortcuts:** switching to a workspace, window or screen moves the
   mouse there, back to the spot where you last left it. A fullscreen game gets its own spot.
 - **Focused windows come to the front:** Hyprland only raises a floating window when you click it.
   This also raises it after a shortcut, a notification or a closing window.
@@ -23,6 +23,9 @@ for i = 1, 9 do
   hl.unbind("SUPER + " .. i)
   hl.bind("SUPER + " .. i, focus.workspace(tostring(i)))
 end
+
+hl.unbind("CTRL + ALT + TAB")
+hl.bind("CTRL + ALT + TAB", focus.monitor("+1"))
 ```
 
 Turn off Hyprland's own mouse jumps, or the two will compete:

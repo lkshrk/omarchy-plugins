@@ -61,21 +61,30 @@ local game = window("0x1", "9", main, 1440, 1440, 3072, 1728, 1, { "game*" })
 local chat = window("0x2", "6", side, 0, 900, 1440, 800, 0)
 local launcher = window("0x3", "9", main, 2000, 2000, 400, 300, 0)
 local windows, active, cursor, timers = { chat, game, launcher }, chat, { x = 500, y = 1000 }, {}
-local sticky = false
+local sticky, on_active = false, nil
 local spaces = { ["9"] = { monitor = main }, ["6"] = { monitor = side } }
+
+local function activate(w)
+  active = w
+  if on_active then on_active(w) end
+end
 
 ---@diagnostic disable-next-line: lowercase-global
 hl = {
+  on = function(event, fn) assert(event == "window.active") on_active = fn end,
   timer = function(fn, opts) timers[#timers + 1] = { fn = fn, at = opts.timeout } end,
   get_windows = function() return windows end,
   get_window = function(selector) for _, w in ipairs(windows) do if "address:" .. w.address == selector then return w end end end,
   get_active_window = function() return active end,
   get_workspace = function(name) return spaces[name] end,
-  get_active_monitor = function() return main end,
+  get_active_monitor = function() return active and active.monitor or main end,
   get_cursor_pos = function() return cursor end,
   get_monitor_at_cursor = function() return cursor.x < 1440 and side or main end,
   dsp = {
-    focus = function(args) return function() if args.window then active = type(args.window) == "table" and args.window or hl.get_window(args.window) end end end,
+    focus = function(args) return function()
+      if args.window then activate(type(args.window) == "table" and args.window or hl.get_window(args.window)) end
+      if args.monitor then activate(hl.get_active_monitor() == main and chat or launcher) end
+    end end,
     no_op = function() return function() end end,
     -- Like Hyprland, a focused game confines the mouse to its screen; `sticky` keeps that up for a moment after focus is gone.
     cursor = { move = function(args) return function()
@@ -144,7 +153,38 @@ hl.dispatch(switch_window("address:0x2")); cursor = { x = 600, y = 1100 }
 P.workspace("9")(); settle()
 at(1900, 1900, "a detour over another window and screen still returns to the spot in the game")
 
-windows, active, cursor = { chat }, chat, { x = 500, y = 1000 }
+activate(game); cursor = { x = 1800, y = 1700 }
+hl.dispatch(switch_window("address:0x2")); settle()
+P.workspace("9")(); settle()
+cursor = { x = 2500, y = 2500 }
+activate(launcher)
+P.workspace("9")()
+at(2500, 2500, "a spot from an earlier visit to the game is not used again")
+settle()
+
+activate(game); cursor = { x = 1800, y = 1700 }
+hl.dispatch(switch_window("address:0x2"))
+activate(game)
+settle()
+assert(active == chat, "a game that grabs focus back loses it again")
+P.workspace("9")(); settle()
+at(1800, 1700, "that does not lose the spot in the game")
+
+hl.dispatch(switch_window("address:0x2"))
+P.workspace("9")(); settle()
+cursor = { x = 2500, y = 2500 }
+activate(launcher)
+P.workspace("9")(); settle()
+at(2500, 2500, "two quick switches use up the spot as well")
+activate(game); cursor = { x = 1800, y = 1700 }
+
+P.monitor("+1")(); settle()
+assert(active == chat, "the screen shortcut focuses the other screen")
+assert(cursor.x < 1440, "and takes the mouse there")
+P.monitor("+1")(); settle()
+at(1800, 1700, "and back to where it was")
+
+windows, active, cursor = { chat }, nil, { x = 500, y = 1000 }
 P.workspace("3")()
-at(2200, 2200, "a new empty workspace takes the mouse to its screen")
+at(1800, 1700, "a new empty workspace takes the mouse to its screen")
 print("focus: the mouse follows shortcuts")

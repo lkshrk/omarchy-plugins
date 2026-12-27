@@ -49,6 +49,9 @@ layout.setup({
 | `halves` | Two halves with tabs |
 | `slots` | Apps float in the slots of a grid |
 
+If a workspace ignores `halves`, Omarchy has its own layout saved for it, which wins. Delete that
+workspace's file in `~/.local/state/omarchy/workspace-layouts/` and run `hyprctl reload`.
+
 ## Apps
 
 Each entry starts with one or more window classes.

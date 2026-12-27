@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "lkshrk.focus",
+  "name": "Focus",
+  "version": "1.0.0",
+  "author": "lkshrk",
+  "description": "Brings focused windows to the front and moves the mouse between screens with your shortcuts",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}

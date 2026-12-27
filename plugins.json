@@ -1,4 +1,4 @@
 {
   "schemaVersion": 1,
-  "plugins": ["plugins/confirm", "plugins/vram-watch"]
+  "plugins": ["plugins/confirm", "plugins/focus", "plugins/vram-watch"]
 }

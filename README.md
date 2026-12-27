@@ -6,6 +6,7 @@ A collection of [Omarchy](https://omarchy.org) shell plugins in one repo.
 |---|---|
 | [Confirm Dialog](plugins/confirm) | Yes/no dialog for scripts, in Omarchy's look |
 | [Focus](plugins/focus) | Mouse follows your shortcuts between screens, focused windows come to the front |
+| [Lock Screen](plugins/lock) | Omarchy's lock screen with the password field on your main monitor only |
 | [VRAM Watch](plugins/vram-watch) | Warns before a full NVIDIA GPU freezes the desktop |
 
 ## Install
@@ -34,9 +35,10 @@ omarchy plugin enable lkshrk.confirm
 tests/check.sh                    # validate with the installed Omarchy
 tests/check.sh <omarchy checkout> # also install every plugin, if that checkout supports it
 lua tests/focus.lua                # test Focus against a fake Hyprland
+tests/lock.sh                      # test Lock Screen offscreen, without locking anything
 tests/vram-watch.sh                # test VRAM Watch with fake GPU tools
 ```
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE). The lock screen is based on Omarchy and keeps [its copyright notice](plugins/lock/LICENSE).

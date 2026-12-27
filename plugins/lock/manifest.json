@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "lkshrk.lock",
+  "name": "Lock Screen",
+  "version": "1.0.0",
+  "author": "Omarchy",
+  "description": "Omarchy's lock screen with the password field on your main monitor only, and a wake key that stays out of the password",
+  "omarchy": {
+    "capabilities": [
+      "authentication"
+    ],
+    "clonedFrom": "omarchy.lock"
+  },
+  "kinds": [
+    "service"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}

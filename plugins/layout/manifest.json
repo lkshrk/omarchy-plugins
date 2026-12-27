@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "lkshrk.layout",
+  "name": "App Layout",
+  "version": "1.0.0",
+  "author": "lkshrk",
+  "description": "Gives every app a fixed workspace, screen and place, and puts windows back after sleep",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}

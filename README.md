@@ -5,6 +5,7 @@ A collection of [Omarchy](https://omarchy.org) shell plugins in one repo.
 | Plugin | What it does |
 |---|---|
 | [Alt-Tab](plugins/alttab) | Window switcher with previews, last used window first |
+| [App Layout](plugins/layout) | Gives every app a fixed workspace, screen and place, and puts windows back after sleep |
 | [Apps](plugins/apps) | One key per app, quit whole apps like on macOS, reopen them after a restart |
 | [Confirm Dialog](plugins/confirm) | Yes/no dialog for scripts, in Omarchy's look |
 | [Doorbell](plugins/doorbell) | Rings when your Home Assistant doorbell does, and can open the door |
@@ -41,7 +42,7 @@ omarchy plugin enable lkshrk.confirm
 ```bash
 tests/check.sh                    # validate with the installed Omarchy
 tests/check.sh <omarchy checkout> # also install every plugin, if that checkout supports it
-lua tests/focus.lua                # test Focus against a fake Hyprland; also alttab, frames, snap
+lua tests/focus.lua                # test Focus against a fake Hyprland; also alttab, frames, layout, snap
 tests/vram-watch.sh                # test VRAM Watch with fake GPU tools
 python3 tests/doorbell.py          # test Doorbell against a stand-in Home Assistant
 tests/apps.sh                      # test the app scripts with stand-in processes

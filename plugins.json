@@ -7,6 +7,7 @@
     "plugins/doorbell",
     "plugins/focus",
     "plugins/frames",
+    "plugins/layout",
     "plugins/lock",
     "plugins/notifications",
     "plugins/polkit",

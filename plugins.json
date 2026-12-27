@@ -1,4 +1,15 @@
 {
   "schemaVersion": 1,
-  "plugins": ["plugins/alttab", "plugins/confirm", "plugins/focus", "plugins/frames", "plugins/lock", "plugins/snap", "plugins/vram-watch"]
+  "plugins": [
+    "plugins/alttab",
+    "plugins/apps",
+    "plugins/confirm",
+    "plugins/focus",
+    "plugins/frames",
+    "plugins/lock",
+    "plugins/notifications",
+    "plugins/polkit",
+    "plugins/snap",
+    "plugins/vram-watch"
+  ]
 }

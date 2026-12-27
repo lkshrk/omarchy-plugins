@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "lkshrk.apps",
+  "name": "Apps",
+  "version": "1.0.0",
+  "author": "lkshrk",
+  "description": "One key per app, quitting whole apps like on macOS, and reopening them after a restart",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}

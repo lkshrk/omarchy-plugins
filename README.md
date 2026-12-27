@@ -5,10 +5,13 @@ A collection of [Omarchy](https://omarchy.org) shell plugins in one repo.
 | Plugin | What it does |
 |---|---|
 | [Alt-Tab](plugins/alttab) | Window switcher with previews, last used window first |
+| [Apps](plugins/apps) | One key per app, quit whole apps like on macOS, reopen them after a restart |
 | [Confirm Dialog](plugins/confirm) | Yes/no dialog for scripts, in Omarchy's look |
 | [Focus](plugins/focus) | Mouse follows your shortcuts between screens, focused windows come to the front |
 | [Frames](plugins/frames) | Floating windows open where you last left them |
 | [Lock Screen](plugins/lock) | Omarchy's lock screen with the password field on your main monitor only |
+| [Notifications](plugins/notifications) | Chosen apps get through fullscreen and Do Not Disturb |
+| [Password Prompt](plugins/polkit) | Password prompt for admin tasks on the monitor you are using |
 | [Snap](plugins/snap) | Arrow keys move windows into halves and thirds, tiled ones too |
 | [VRAM Watch](plugins/vram-watch) | Warns before a full NVIDIA GPU freezes the desktop |
 
@@ -40,6 +43,8 @@ tests/check.sh <omarchy checkout> # also install every plugin, if that checkout 
 lua tests/focus.lua                # test Focus against a fake Hyprland; also alttab, frames, snap
 tests/lock.sh                      # test Lock Screen offscreen, without locking anything
 tests/vram-watch.sh                # test VRAM Watch with fake GPU tools
+tests/apps.sh                      # test the app scripts with stand-in processes
+tests/lock.sh                      # test the lock screen offscreen; also notifications.sh, polkit.sh
 ```
 
 ## Licence

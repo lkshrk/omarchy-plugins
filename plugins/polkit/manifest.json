@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "lkshrk.polkit",
+  "name": "Password Prompt",
+  "version": "1.0.0",
+  "author": "lkshrk",
+  "description": "Omarchy's password prompt for admin tasks, on the monitor you are using",
+  "omarchy": {
+    "capabilities": [
+      "authentication"
+    ],
+    "clonedFrom": "omarchy.polkit"
+  },
+  "kinds": [
+    "service"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "PolkitAgent.qml"
+  }
+}

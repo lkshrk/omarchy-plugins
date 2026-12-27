@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "lkshrk.doorbell",
+  "name": "Doorbell",
+  "version": "1.0.0",
+  "author": "lkshrk",
+  "description": "Rings on your desktop when your Home Assistant doorbell does, and can open the door",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}

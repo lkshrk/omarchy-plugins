@@ -1,0 +1,244 @@
+#!/usr/bin/env -S uv run --quiet --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["websockets>=13"]
+# ///
+"""Chime and notify when a Home Assistant doorbell rings; `--test [rings]` fires it without connecting."""
+
+import asyncio
+import html
+import json
+import os
+import shutil
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+import websockets
+
+HERE = Path(__file__).resolve().parent
+CONFIG_HOME = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+CONFIG = Path(os.environ.get("DOORBELL_CONFIG") or CONFIG_HOME / "omarchy/doorbell.json")
+
+TEXTS = {
+    "app": "Doorbell",
+    "ring": "Ding-dong! Someone is at the door",
+    "rings": "Ding-dong! Rang {count} times",
+    "click": "Click to open the door",
+    "title": "Ding-dong!",
+    "question": "Someone is at the door. Open it?",
+    "open": "Open",
+    "cancel": "Cancel",
+    "opened": "Opening the door",
+    "failed": "Could not open the door",
+}
+
+
+class ConfigError(Exception):
+    pass
+
+
+def log(msg: str) -> None:
+    print(msg, file=sys.stderr, flush=True)
+
+
+def load_config() -> dict:
+    try:
+        config = json.loads(CONFIG.read_text())
+    except FileNotFoundError:
+        config = {}
+    except json.JSONDecodeError as err:
+        raise ConfigError(f"{CONFIG} is not valid JSON: {err}") from err
+    if not isinstance(config, dict):
+        raise ConfigError(f"{CONFIG} must contain an object")
+    unknown = set(config) - {"server", "token_command", "doorbell", "name", "open", "sound", "output", "texts"}
+    unknown |= {f"texts.{key}" for key in set(config.get("texts", {})) - set(TEXTS)}
+    if unknown:
+        raise ConfigError(f"unknown settings in {CONFIG}: {', '.join(sorted(unknown))}")
+    opener = config.get("open")
+    if opener and not (isinstance(opener, dict) and "." in opener.get("action", "") and opener.get("entity")):
+        raise ConfigError('"open" needs an "action" such as "lock.open" and an "entity"')
+    config["server"] = (os.environ.get("HASS_SERVER") or config.get("server", "")).rstrip("/")
+    config["texts"] = TEXTS | config.get("texts", {})
+    return config
+
+
+async def read_token(config: dict) -> str:
+    if token := os.environ.get("HASS_TOKEN"):
+        return token
+    command = config.get("token_command")
+    if not command:
+        raise ConfigError('set "token_command" or HASS_TOKEN')
+    proc = await asyncio.create_subprocess_exec(*command, stdout=asyncio.subprocess.PIPE)
+    out, _ = await proc.communicate()
+    if proc.returncode or not out.strip():
+        raise RuntimeError(f"token_command failed with exit code {proc.returncode}")
+    return out.decode().strip()
+
+
+def confirm_command() -> str | None:
+    beside = CONFIG_HOME / "omarchy/plugins/lkshrk.confirm/omarchy-confirm"
+    return shutil.which("omarchy-confirm") or (str(beside) if beside.exists() else None)
+
+
+class Doorbell:
+    def __init__(self, config: dict, token: str) -> None:
+        self.config, self.token, self.texts = config, token, config["texts"]
+        self.count, self.card, self.last = 0, 0, float("-inf")
+        self.waiter: asyncio.subprocess.Process | None = None
+        self.pending: set[asyncio.Task] = set()
+
+    async def notify_send(self, summary: str, body: str = "", *extra: str, stdout=None) -> asyncio.subprocess.Process:
+        return await asyncio.create_subprocess_exec(
+            "notify-send", f"--app-name={self.texts['app']}", f"--icon={HERE / 'icon.svg'}", *extra, "--", summary, body,
+            stdout=stdout,
+        )
+
+    async def notify(self) -> None:
+        now = time.monotonic()
+        self.count = self.count + 1 if now - self.last < 120 else 1
+        self.last = now
+        summary = self.texts["ring"] if self.count == 1 else self.texts["rings"].replace("{count}", str(self.count))
+        body = " · ".join(filter(None, [html.escape(self.config.get("name", "")), time.strftime("%H:%M")]))
+        extra = ["--urgency=normal", "--print-id"]
+        if self.card:
+            extra.append(f"--replace-id={self.card}")
+        if self.config.get("open"):
+            body += f"<br/><i>{html.escape(self.texts['click'])}</i>"
+            extra.append(f"--action=default={self.texts['open']}")
+        if self.waiter and self.waiter.returncode is None:
+            self.waiter.terminate()
+        proc = self.waiter = await self.notify_send(summary, body, *extra, stdout=asyncio.subprocess.PIPE)
+        assert proc.stdout
+        first = (await proc.stdout.readline()).strip()
+        if first.isdigit():
+            self.card = int(first)
+        out, _ = await proc.communicate()
+        if self.config.get("open") and out.strip() == b"default" and await self.confirmed():
+            await self.open_door()
+
+    async def confirmed(self) -> bool:
+        command = confirm_command()
+        if command:
+            proc = await asyncio.create_subprocess_exec(
+                command, self.texts["question"], "--title", self.texts["title"], "--icon", "\U000F009E",
+                "--confirm", self.texts["open"], "--confirm-icon", "\U000F081C", "--cancel", self.texts["cancel"],
+                "--wiggle", "--timeout", "120",
+            )
+            return await proc.wait() == 0
+        proc = await self.notify_send(
+            self.texts["question"], "", f"--action=open={self.texts['open']}", f"--action=cancel={self.texts['cancel']}",
+            stdout=asyncio.subprocess.PIPE,
+        )
+        out, _ = await proc.communicate()
+        return out.strip() == b"open"
+
+    def call_action(self) -> None:
+        opener = self.config["open"]
+        req = urllib.request.Request(
+            f"{self.config['server']}/api/services/{opener['action'].replace('.', '/', 1)}",
+            data=json.dumps({"entity_id": opener["entity"]}).encode(),
+            headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=10):
+            pass
+
+    async def open_door(self) -> None:
+        try:
+            await asyncio.to_thread(self.call_action)
+            log("door opened")
+            await self.notify_send(self.texts["opened"])
+        except Exception as err:
+            log(f"opening the door failed: {err}")
+            await self.notify_send(self.texts["failed"], html.escape(str(err)))
+
+    async def chime(self) -> None:
+        output = self.config.get("output")
+        sound = os.path.expanduser(self.config.get("sound") or str(HERE / "chime.wav"))
+        proc = await asyncio.create_subprocess_exec("pw-play", *(["--target", output] if output else []), sound)
+        await proc.wait()
+
+    async def alert(self) -> None:
+        for result in await asyncio.gather(self.notify(), self.chime(), return_exceptions=True):
+            if isinstance(result, Exception):
+                log(f"alert failed: {type(result).__name__}: {result}")
+
+    def rang(self, trigger: dict) -> bool:
+        # An event entity's state is the time of its last event; coming back from "unavailable" is not a ring.
+        if not self.config["doorbell"].startswith("event."):
+            return True
+        old, new = ((trigger.get(key) or {}).get("state") for key in ("from_state", "to_state"))
+        return old not in (None, "unavailable") and new not in (None, "unavailable", "unknown") and old != new
+
+    async def listen(self, on_auth) -> None:
+        server, entity = self.config["server"], self.config["doorbell"]
+        async with websockets.connect(server.replace("http", "ws", 1) + "/api/websocket", ping_interval=30, ping_timeout=20) as ws:
+            await ws.recv()
+            await ws.send(json.dumps({"type": "auth", "access_token": self.token}))
+            reply = json.loads(await ws.recv())
+            if reply.get("type") != "auth_ok":
+                raise PermissionError(f"auth failed: {reply.get('message', reply.get('type'))}")
+            on_auth()
+            trigger = {"trigger": "state", "entity_id": entity}
+            if not entity.startswith("event."):
+                trigger |= {"from": "off", "to": "on"}
+            await ws.send(json.dumps({"id": 1, "type": "subscribe_trigger", "trigger": trigger}))
+            log(f"connected, watching {entity}")
+            async for raw in ws:
+                msg = json.loads(raw)
+                if msg.get("type") == "result" and not msg.get("success"):
+                    raise RuntimeError(f"subscribe failed: {msg.get('error')}")
+                if msg.get("type") == "event" and self.rang(msg["event"].get("variables", {}).get("trigger", {})):
+                    log("ring")
+                    task = asyncio.create_task(self.alert())
+                    self.pending.add(task)
+                    task.add_done_callback(self.pending.discard)
+
+
+async def main() -> int:
+    try:
+        config = load_config()
+        if "--test" in sys.argv:
+            rings = int(sys.argv[-1]) if sys.argv[-1].isdigit() else 1
+            bell = Doorbell(config, await read_token(config) if config.get("open") else "")
+            tasks = []
+            for n in range(rings):
+                if n:
+                    await asyncio.sleep(4)
+                tasks.append(asyncio.create_task(bell.alert()))
+            await asyncio.gather(*tasks)
+            return 0
+        if not config["server"].startswith(("http://", "https://")) or not config.get("doorbell"):
+            raise ConfigError(f'set "server" and "doorbell" in {CONFIG}')
+        if not os.environ.get("HASS_TOKEN") and not config.get("token_command"):
+            raise ConfigError('set "token_command" or HASS_TOKEN')
+    except ConfigError as err:
+        log(str(err))
+        return 2
+
+    delay = 5
+
+    def reset_delay() -> None:
+        nonlocal delay
+        delay = 5
+
+    bell = None
+    while True:
+        try:
+            # Read again after a failed login, so a renewed token is picked up; the ring count survives reconnects.
+            if bell is None:
+                bell = Doorbell(config, await read_token(config))
+            await bell.listen(reset_delay)
+        except PermissionError as err:
+            delay, bell = 300, None
+            log(f"{err}; retrying in {delay}s")
+        except Exception as err:
+            log(f"Home Assistant unreachable ({type(err).__name__}: {err}); retrying in {delay}s")
+        await asyncio.sleep(delay)
+        delay = min(delay * 2, 300)
+
+
+if __name__ == "__main__":
+    sys.exit(asyncio.run(main()))

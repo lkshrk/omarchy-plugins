@@ -4,6 +4,7 @@
     "plugins/alttab",
     "plugins/apps",
     "plugins/confirm",
+    "plugins/doorbell",
     "plugins/focus",
     "plugins/frames",
     "plugins/lock",

@@ -62,13 +62,13 @@ Each entry starts with one or more window classes.
 | `slot` | Place in the grid: `row`, `column`, and `rows` and `columns` for its size. Without `columns` it reaches the right edge. `above = true` keeps it over its neighbours |
 | `several` | All windows are equal, none is an extra: terminals, editors, browsers |
 | `named` | Windows with this title live elsewhere: `{ Main = "3" }` |
-| `copy` | A new window opens exactly over the one it was opened from |
+| `copy` | A new window opens exactly over the one it was opened from. Includes `several` |
 
 ## Other options
 
 | Option | Default | Meaning |
 |---|---|---|
-| `collect` | off | Workspace for tiled apps that aren't listed |
+| `collect` | off | Workspace for tiled apps that aren't listed. On a workspace with halves they float in the middle instead |
 | `games` | `{}` | Workspaces whose windows are never extras and stay floating |
 | `rows`, `columns` | `3`, `3` | Size of the grid |
 | `alias` | nothing | Function that gets a window and returns the listed class it counts as |
@@ -82,10 +82,12 @@ Each entry starts with one or more window classes.
 ```lua
 o.bind("SUPER + HOME", "Left half", layout.half("left"))
 o.bind("SUPER + END", "Right half", layout.half("right"))
-o.bind("SUPER + SHIFT + UP", "Send window to the screen above", layout.send("up"))
-o.bind("SUPER + SHIFT + 2", "Send window to workspace 2", layout.send_to("2"))
+o.rebind("SUPER + SHIFT + UP", "Send window to the screen above", layout.send("up"))
+o.rebind("SUPER + SHIFT + code:11", "Send window to workspace 2", layout.send_to("2"))
 o.bind("SUPER + SHIFT + L", "Put every window back", layout.put_back)
 ```
+
+`o.rebind` replaces Omarchy's own binding of a key; `code:11` is the key `2`.
 
 With [Frames](../frames), pass `skip = layout.is_placed` and `dialog = layout.is_dialog` to its
 `setup`, so that the two don't place the same window.

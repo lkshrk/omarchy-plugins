@@ -4,15 +4,18 @@ set -uo pipefail
 
 id=${1:?item id required}
 
+# All at once, so apps that stopped answering delay the menu by a second at most.
 for item in $(busctl --user --timeout=1 -j get-property org.kde.StatusNotifierWatcher /StatusNotifierWatcher \
   org.kde.StatusNotifierWatcher RegisteredStatusNotifierItems | jq -r '.data[]'); do
-  service=${item%%/*} path=/StatusNotifierItem
-  [[ $item == */* ]] && path=/${item#*/}
-  [[ $(busctl --user --timeout=1 -j get-property "$service" "$path" org.kde.StatusNotifierItem Id 2>/dev/null | jq -r .data) == "$id" ]] || continue
-  pid=$(busctl --user --timeout=1 call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus \
-    GetConnectionUnixProcessID s "$service" 2>/dev/null | awk '{print $2}')
-  [[ $pid =~ ^[0-9]+$ ]] && hyprctl eval "if tray_menu_expected then tray_menu_expected($pid) end" >/dev/null 2>&1
-  break
+  (
+    service=${item%%/*} path=/StatusNotifierItem
+    [[ $item == */* ]] && path=/${item#*/}
+    [[ $(busctl --user --timeout=1 -j get-property "$service" "$path" org.kde.StatusNotifierItem Id 2>/dev/null | jq -r .data) == "$id" ]] || exit
+    pid=$(busctl --user --timeout=1 call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus \
+      GetConnectionUnixProcessID s "$service" 2>/dev/null | awk '{print $2}')
+    [[ $pid =~ ^[0-9]+$ ]] && hyprctl eval "if tray_menu_expected then tray_menu_expected($pid) end" >/dev/null 2>&1
+  ) &
 done
+wait
 
 exec omarchy-tray-context-menu "$id"

@@ -39,7 +39,7 @@ diff --color -ru old/Tray.qml new/Tray.qml
      ? submenuStack[submenuDepth - 1].opener.children
      : trayMenuOpener.children
  
-@@ -143,14 +146,52 @@
+@@ -143,14 +146,50 @@
      trayMenuOpen = false
    }
  
@@ -64,11 +64,9 @@ diff --color -ru old/Tray.qml new/Tray.qml
 +    })
 +  }
 +
-+  function customClick(item) {
++  function clickCommand(item) {
 +    var custom = TrayModel.customMenu(item, settings.menus)
-+    if (!custom || !custom.click) return false
-+    run(custom.click)
-+    return true
++    return custom && custom.click ? String(custom.click) : ""
 +  }
 +
    function openTrayMenu(item, anchorItem, mouse) {
@@ -93,7 +91,7 @@ diff --color -ru old/Tray.qml new/Tray.qml
        return
      }
  
-@@ -222,7 +263,7 @@
+@@ -222,7 +261,7 @@
    function persistTrayState(pinned, hidden) {
      if (!root.bar || !root.bar.shell || typeof root.bar.shell.updateEntryInline !== "function") return
      var id = root.moduleName || "omarchy.tray"
@@ -102,12 +100,22 @@ diff --color -ru old/Tray.qml new/Tray.qml
    }
  
    function togglePin(iid) {
-@@ -988,7 +1029,7 @@
+@@ -986,6 +1025,8 @@
+           mouse.accepted = true
+         } else if (mouse.button === Qt.MiddleButton) {
            trayItemRoot.modelData.secondaryActivate()
++        } else if (root.clickCommand(trayItemRoot.modelData)) {
++          root.run(root.clickCommand(trayItemRoot.modelData))
          } else if (trayItemRoot.modelData.onlyMenu) {
            trayItemRoot.displayMenu(mouse)
--        } else {
-+        } else if (!root.customClick(trayItemRoot.modelData)) {
-           trayItemRoot.modelData.activate()
-         }
+         } else {
+@@ -994,7 +1035,8 @@
        }
+       // A double-click's second click lands here, not in onClicked.
+       onDoubleClicked: function(mouse) {
+-        if (mouse.button === Qt.LeftButton && TrayModel.activatesOnDoubleClick(trayItemRoot.modelData))
++        if (mouse.button === Qt.LeftButton && TrayModel.activatesOnDoubleClick(trayItemRoot.modelData)
++            && !root.clickCommand(trayItemRoot.modelData))
+           trayItemRoot.modelData.activate()
+       }
+       onWheel: function(wheel) {

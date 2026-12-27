@@ -56,6 +56,7 @@ QML
 env -i HOME="$tmp/home" USER=test LANG=C.UTF-8 XDG_RUNTIME_DIR="$tmp/run" PATH=/usr/bin \
   DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent \
   QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software timeout 15 quickshell -p "$tmp/shell" > "$tmp/log" 2>&1 || true
+! grep -q TypeError "$tmp/log" || { grep TypeError "$tmp/log" >&2; fail 'the wrapper has script errors'; }
 grep -q EMOJIS-OK "$tmp/log" || { tail -20 "$tmp/log" >&2; fail 'the offscreen run failed'; }
 [[ $(cat "$tmp/inserted" 2>/dev/null) == 'X|0xa1|' ]] || fail 'picking does not paste into the window'
 

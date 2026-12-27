@@ -26,6 +26,7 @@ done < <(jq -r --arg pp "$per_process" ".[] | select(.pid > 0) | \"\(.pid)\t\($a
 
 windows=$(jq -r --arg pp "$per_process" --arg app "$app" \
   ".[] | select(($app_of) == \$app) | \"\(.pid)\t\(.xwayland)\t\(.address)\"" <<<"$clients")
+[[ -n $windows ]] || exit 0
 
 if [[ $app =~ $sigint_only ]]; then
   while IFS=$'\t' read -r pid _ _; do
@@ -35,7 +36,7 @@ if [[ $app =~ $sigint_only ]]; then
 fi
 
 wine_prefix() {
-  { tr '\0' '\n' <"/proc/$1/environ"; } 2>/dev/null | sed -n 's/^WINEPREFIX=//p'
+  { tr '\0' '\n' <"/proc/$1/environ"; } 2>/dev/null | sed -n 's/^WINEPREFIX=//p' || true
 }
 
 # Wine leaves its agents, services and wineserver behind when one exe ends, so the last window takes the whole prefix.

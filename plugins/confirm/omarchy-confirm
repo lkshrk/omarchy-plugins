@@ -1,5 +1,5 @@
 #!/bin/bash
-# Yes/no in the lkshrk.confirm shell plugin's dialog; exits 0 when confirmed, 1 when cancelled, timed out or not shown.
+# Yes/no in the lkshrk.confirm shell plugin's dialog; exits 0 when confirmed, 1 when cancelled or timed out, 3 when it could not be shown.
 
 set -euo pipefail
 
@@ -59,7 +59,7 @@ payload=$(jq -cn --arg m "$message" --arg t "$title" --arg i "$icon" --arg c "$c
     token: $tk, openBy: $ob, defaultConfirm: $dc, wiggle: $w}')
 
 pending=true
-[[ $(omarchy-shell shell summon lkshrk.confirm "$payload" 2>/dev/null) == ok ]] || exit 1
+[[ $(omarchy-shell shell summon lkshrk.confirm "$payload" 2>/dev/null) == ok ]] || exit 3
 
 while :; do
   state=$(omarchy-shell shell call lkshrk.confirm state "$token" 2>/dev/null) || exit 1
@@ -68,7 +68,7 @@ while :; do
     yes) pending=false; exit 0 ;;
     no | gone) pending=false; exit 1 ;;
     open) ;;
-    unknown) (( now - started < grace_us )) || exit 1 ;;
+    unknown) (( now - started < grace_us )) || exit 3 ;;
     *) exit 1 ;;
   esac
   (( timeout == 0 || now - started < timeout * 1000000 )) || exit 1

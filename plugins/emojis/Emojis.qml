@@ -28,15 +28,20 @@ Item {
   function close() { wanted = false; picker.close() }
 
   function show(json) {
-    root.target = Place.parse(json)
-    var screen = Place.screenOf(root.target, Quickshell.screens)
-    if (panelWindow && screen) {
+    var target = Place.parse(json)
+    var screen = Place.screenOf(target, Quickshell.screens)
+    if (card) {
+      // Ends the bindings of the previous open before their target changes.
+      card.x = card.y = 0
+      card.anchors.centerIn = screen ? undefined : card.parent
+    }
+    root.target = target
+    if (panelWindow) {
       panelWindow.screen = screen
       // Upstream otherwise waits 250 ms for the focused monitor to match.
-      panelWindow.focusConfirmed = true
+      if (screen) panelWindow.focusConfirmed = true
     }
     if (card && screen) {
-      card.anchors.centerIn = undefined
       card.x = Qt.binding(function() { return Place.offset(root.target.x - screen.x, root.target.w, card.width, screen.width) })
       card.y = Qt.binding(function() { return Place.offset(root.target.y - screen.y, root.target.h, card.height, screen.height) })
     }

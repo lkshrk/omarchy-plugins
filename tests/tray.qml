@@ -49,9 +49,9 @@ ShellRoot {
       test.is(rows[3].icon, "file:///icons/quit.png", "finds an icon by path")
       rows[0].triggered()
       rows[1].triggered()
-      test.is(tray.customClick(item), true, "runs the custom click")
-      test.is(tray.customClick({ title: "Other" }), false, "leaves other icons' clicks alone")
-      test.is(tray.customClick({ title: "" }), false, "an icon without a title matches nothing")
+      tray.run(tray.clickCommand(item))
+      test.is(tray.clickCommand({ title: "Other" }), "", "leaves other icons' clicks alone")
+      test.is(tray.clickCommand({ title: "" }), "", "an icon without a title matches nothing")
       tray.close()
 
       var stock = { id: "x", title: "Other", hasMenu: true, menu: null, display: function() { stock.shown = true } }

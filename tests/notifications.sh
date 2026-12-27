@@ -28,7 +28,7 @@ cp -r "$plugin" "$tmp/shell/Plugin"
 # Offscreen Qt has no layer-shell windows, so the cards are left out.
 sed -i '/^  Variants {/,/^  }/d' "$tmp/shell/Plugin/Service.qml"
 cp "$root/tests/notifications.qml" "$tmp/shell/shell.qml"
-echo '{ "importantNotifications": { "overFullscreen": ["Agent", "Signal"], "overDoNotDisturb": ["Agent"] } }' > "$tmp/home/.config/omarchy/shell.json"
+echo '{ "importantNotifications": { "overFullscreen": ["Agent", "Signal"], "overDoNotDisturb": ["Agent", "Quiet"] } }' > "$tmp/home/.config/omarchy/shell.json"
 env -i HOME="$tmp/home" USER=test LANG=C.UTF-8 XDG_RUNTIME_DIR="$tmp/run" OMARCHY_PATH="$omarchy" PATH=/usr/bin \
   DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent \
   QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software timeout 15 quickshell -p "$tmp/shell" > "$tmp/log" 2>&1 || true

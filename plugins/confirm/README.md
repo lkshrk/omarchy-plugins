@@ -6,7 +6,8 @@ Omarchy's own confirm dialog for your scripts: a themed yes/no question that ret
 omarchy-confirm "Delete the old backups?" --title "Clean up" --confirm Delete && rm -r ~/backups/old
 ```
 
-It exits 0 when confirmed, and 1 when cancelled, timed out or not shown.
+It exits 0 when confirmed, 1 when cancelled or timed out, and 3 when the dialog could not be shown, for
+example because the plugin is disabled.
 
 | Option | Meaning |
 |---|---|

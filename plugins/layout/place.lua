@@ -66,6 +66,7 @@ return function(L)
   end)
 
   local function go_home(w, home)
+    if not home then return end
     if not (w.workspace and w.workspace.name == home) then
       L.move_to(w, home)
       if not L.has_slots(home) and not L.has_halves(home) then return float(w, false) end

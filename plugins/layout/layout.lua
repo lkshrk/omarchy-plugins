@@ -50,7 +50,7 @@ local function add_apps()
   for _, app in ipairs(L.options.apps) do
     local classes = {}
     for i, class in ipairs(app) do
-      L.apps[class] = app
+      L.apps[class:lower()] = app
       classes[i] = regex(class)
     end
     -- An app that copies frames opens where it was asked for and is placed from there.

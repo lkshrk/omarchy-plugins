@@ -44,7 +44,7 @@ All optional, in the same file:
 | `texts` | Your own wording or language, for example `{"open": "Öffnen", "cancel": "Abbrechen"}` |
 
 The names of all texts are at the top of the `doorbell` script. The question before opening uses
-[Confirm Dialog](../confirm) if you have it, otherwise a second notification.
+[Confirm Dialog](../confirm) if it is enabled, otherwise a second notification.
 
 `HASS_SERVER` and `HASS_TOKEN` in the environment take priority over the file. Changes apply after
 `omarchy plugin disable lkshrk.doorbell` and `omarchy plugin enable lkshrk.doorbell`.

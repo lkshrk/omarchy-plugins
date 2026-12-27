@@ -12,7 +12,7 @@ return function(L)
   end
 
   function L.app(w)
-    return L.apps[options.alias(w) or w.class or ""]
+    return L.apps[(options.alias(w) or w.class or ""):lower()]
   end
 
   -- The workspace this window belongs on, or nil for an app that isn't listed.
@@ -126,8 +126,8 @@ return function(L)
   end
 
   local function classify(w)
-    local app = L.apps[w.class or ""]
-    return roles.of(w, mapped(), app and app.several)
+    local app = L.app(w)
+    return roles.of(w, mapped(), app and (app.several or app.copy))
   end
 
   local function announce(w, role, promoted)

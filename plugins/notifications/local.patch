@@ -1,20 +1,18 @@
 diff --color -ru old/Delivery.js new/Delivery.js
 --- a/Delivery.js
 +++ b/Delivery.js
-@@ -14,6 +14,12 @@
+@@ -14,6 +14,10 @@
    return app === "notify-send" && Number(row.urgency) === CRITICAL
  }
  
-+function isImportant(row, doNotDisturb, important) {
-+  var app = String((row && row.app) || "")
-+  if (doNotDisturb) return !!important && important.overDoNotDisturb.indexOf(app) >= 0
-+  return Number(row && row.urgency) === CRITICAL || (!!important && important.overFullscreen.indexOf(app) >= 0)
++function listed(row, names) {
++  return Array.isArray(names) && names.indexOf(String((row && row.app) || "")) >= 0
 +}
 +
  // The buttons a card offers, in the order it draws them and the number keys
  // count them: copying each code it found, then an Omarchy sender's --action
  // buttons, then the sender's own actions. A code's label is left to the card,
-@@ -43,10 +49,11 @@
+@@ -43,11 +47,14 @@
  // "silenced" (Do Not Disturb), "fullscreen" (active fullscreen window on the
  // target display), or "" when the row shows. A verification code always passes:
  // it was asked for a moment ago and expires in minutes.
@@ -23,10 +21,14 @@ diff --color -ru old/Delivery.js new/Delivery.js
    if (!doNotDisturb && !fullscreen) return ""
    if (bypassesQuiet(row)) return ""
    if (String((row && row.code) || "")) return ""
-+  if (isImportant(row, doNotDisturb, important)) return ""
-   return doNotDisturb ? "silenced" : "fullscreen"
+-  return doNotDisturb ? "silenced" : "fullscreen"
++  if (doNotDisturb && !listed(row, important && important.overDoNotDisturb)) return "silenced"
++  var critical = Number(row && row.urgency) === CRITICAL
++  if (fullscreen && !critical && !listed(row, important && important.overFullscreen)) return "fullscreen"
++  return ""
  }
  
+ // A summary that opens with its own glyph ("󰂚  Silenced": one code point, two
 diff --color -ru old/Service.qml new/Service.qml
 --- a/Service.qml
 +++ b/Service.qml

@@ -167,11 +167,9 @@ BarWidget {
     })
   }
 
-  function customClick(item) {
+  function clickCommand(item) {
     var custom = TrayModel.customMenu(item, settings.menus)
-    if (!custom || !custom.click) return false
-    run(custom.click)
-    return true
+    return custom && custom.click ? String(custom.click) : ""
   }
 
   function openTrayMenu(item, anchorItem, mouse) {
@@ -1027,15 +1025,18 @@ BarWidget {
           mouse.accepted = true
         } else if (mouse.button === Qt.MiddleButton) {
           trayItemRoot.modelData.secondaryActivate()
+        } else if (root.clickCommand(trayItemRoot.modelData)) {
+          root.run(root.clickCommand(trayItemRoot.modelData))
         } else if (trayItemRoot.modelData.onlyMenu) {
           trayItemRoot.displayMenu(mouse)
-        } else if (!root.customClick(trayItemRoot.modelData)) {
+        } else {
           trayItemRoot.modelData.activate()
         }
       }
       // A double-click's second click lands here, not in onClicked.
       onDoubleClicked: function(mouse) {
-        if (mouse.button === Qt.LeftButton && TrayModel.activatesOnDoubleClick(trayItemRoot.modelData))
+        if (mouse.button === Qt.LeftButton && TrayModel.activatesOnDoubleClick(trayItemRoot.modelData)
+            && !root.clickCommand(trayItemRoot.modelData))
           trayItemRoot.modelData.activate()
       }
       onWheel: function(wheel) {

@@ -39,7 +39,7 @@ save() {
   tmp=$(mktemp "$STATE/apps.XXXXXX")
   while IFS= read -r class; do
     desktop_for "$class" || true
-  done <<<"$classes" | sort -u | grep -vxFf <(autostarted) > "$tmp"
+  done <<<"$classes" | sort -u | { grep -vxFf <(autostarted) || true; } > "$tmp"
   if [ -s "$tmp" ]; then mv "$tmp" "$APPS"; else rm -f "$tmp"; fi
 }
 

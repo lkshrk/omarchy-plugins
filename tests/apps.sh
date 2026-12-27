@@ -161,6 +161,10 @@ echo "[$(window 1 one "$one" true),$(window 2 two "$two")]" > "$HYPR_TEST_FILE"
 [[ $(actions) == *'window.close({ window = "address:0x1" })'* ]] || fail 'an X11 window is not asked to close'
 alive "$one" || fail 'an X11 helper process is killed'
 
+echo "[$(window 1 one 0),$(window 2 two "$two")]" > "$HYPR_TEST_FILE"
+"$scripts/quit-app" || fail 'quit-app stops when it cannot read an app'
+[[ $(actions) == *'window.close({ window = "address:0x1" })'* ]] || fail 'a window without a process is not asked to close'
+
 start env WINEPREFIX="$tmp/prefix"; game=$last; start env WINEPREFIX="$tmp/prefix"; helper=$last
 echo "[$(window 1 steam_app_battlenet "$game" true),$(window 2 two "$two")]" > "$HYPR_TEST_FILE"
 "$scripts/quit-app"
@@ -180,6 +184,10 @@ gone "$one" && gone "$two" || fail 'quit-all leaves apps running'
 echo "[$(window 3 three 1)]" > "$HYPR_TEST_FILE"
 "$scripts/session" save
 [[ $(cat "$XDG_STATE_HOME/hypr-session/apps") == first ]] || fail 'the saved list is not the apps from before quitting, without autostarted ones'
+echo "[$(window 2 two 1)]" > "$HYPR_TEST_FILE"
+rm -f "$XDG_STATE_HOME/hypr-session/frozen"
+"$scripts/session" save || fail 'saving fails when only autostarted apps are open'
+[[ $(ls "$XDG_STATE_HOME"/hypr-session/apps*) == "$XDG_STATE_HOME/hypr-session/apps" ]] || fail 'saving leaves a temporary file behind'
 actions >/dev/null
 "$scripts/session" restore
 sleep 0.2

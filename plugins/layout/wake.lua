@@ -128,5 +128,6 @@ return function(L)
     end)
   end
 
-  remember()
+  -- Not remember(): during a wake, windows may still sit where a screen shoved them.
+  restore()
 end

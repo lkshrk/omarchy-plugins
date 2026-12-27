@@ -6,10 +6,12 @@
 """Chime and notify when a Home Assistant doorbell rings; `--test [rings]` fires it without connecting."""
 
 import asyncio
+import ctypes
 import html
 import json
 import os
 import shutil
+import signal
 import sys
 import time
 import urllib.request
@@ -126,7 +128,9 @@ class Doorbell:
                 "--confirm", self.texts["open"], "--confirm-icon", "\U000F081C", "--cancel", self.texts["cancel"],
                 "--wiggle", "--timeout", "120",
             )
-            return await proc.wait() == 0
+            code = await proc.wait()
+            if code != 3:
+                return code == 0
         proc = await self.notify_send(
             self.texts["question"], "", f"--action=open={self.texts['open']}", f"--action=cancel={self.texts['cancel']}",
             stdout=asyncio.subprocess.PIPE,
@@ -198,6 +202,8 @@ class Doorbell:
 
 
 async def main() -> int:
+    # The shell ends only uv, the parent of this process, when the plugin is disabled.
+    ctypes.CDLL(None).prctl(1, signal.SIGTERM)
     try:
         config = load_config()
         if "--test" in sys.argv:

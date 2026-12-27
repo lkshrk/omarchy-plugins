@@ -134,8 +134,11 @@ M.setup({
     { "foot.app", "foot", workspace = "2", several = true },
     { "steam", workspace = "9" },
     { "browser", workspace = "6", slot = { row = 2 }, several = true, copy = true, named = { Main = "3" } },
+    { "Caps", workspace = "10" },
+    { "roaming", copy = true },
+    { "viewer", workspace = "6", slot = { row = 1 }, copy = true },
   },
-  alias = function(w) return w.class:match("^steam_app_") and "steam" or nil end,
+  alias = function(w) return w.class:match("^steam_app_") and "steam" or w.class:match("^foot%-") and "foot" or nil end,
   locked = function(w) return w.class == "game" end,
 })
 
@@ -262,6 +265,21 @@ unhide_window(signal.address)
 assert(signal.workspace.name == "6", "a hidden window comes back to its place")
 clear()
 
+-- Less common app settings
+open("foot-a", "2"); local second = open("foot-a", "2"); pass(9999)
+assert(not has(second, "secondary") and not second.floating, "an alias takes over several")
+local caps = open("caps", "10"); pass(9999)
+assert(not caps.floating and has(caps, "half-left"), "app names ignore upper and lower case")
+clear()
+local roaming = open("roaming", "2"); pass(9999)
+assert(roaming.workspace.name == "2", "an app that copies needs no workspace")
+for _, c in ipairs(calls) do assert(c.kind ~= "move" or c.args.workspace or c.args.x or c.args.out_of_group, "a move needs a target") end
+clear()
+open("viewer", "6"); pass(9999)
+local copy = open("viewer", "6"); pass(9999)
+assert(not has(copy, "secondary"), "a copied window is not an extra")
+clear()
+
 -- Screens waking
 local snapshot
 for _, t in ipairs(timers) do if t.kind == "repeat" then snapshot = t end end
@@ -277,6 +295,9 @@ for cycle = 1, 2 do
   emit("monitor.added"); assert(not snapshot.enabled, "no snapshots while screens settle"); pass(5000)
   assert(signal.at.x == 2100 and signal.size.y == 600 and snapshot.enabled, "a moved window returns to its own frame, cycle " .. cycle)
 end
+signal.at = { x = 2030, y = 30 }
+require("plugins/layout/wake")(M)
+assert(signal.at.x == 2100 and signal.at.y == 100, "a config reload during the wake keeps the saved places")
 signal.at.x = 2700; snapshot.fn()
 assert(signal.at.x == 2100, "a window pushed off its screen is put back")
 signal.size = { x = 500, y = 1900 }; snapshot.fn()

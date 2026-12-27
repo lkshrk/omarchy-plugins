@@ -1,5 +1,5 @@
 """Usage: python3 tests/doorbell.py; runs the doorbell against a stand-in Home Assistant, with fake desktop commands."""
-import asyncio, base64, hashlib, json, os, struct, sys, tempfile
+import asyncio, base64, hashlib, json, os, signal, struct, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -123,6 +123,37 @@ async def test_declined():
         await close()
 
 
+async def test_dialog_not_shown():
+    _, hass, calls, close = await scenario({**BELL, **OPEN}, click="default", confirm=3)
+    try:
+        await until("connects", lambda: hass.clients)
+        hass.ring()
+        await until("asks in a notification and opens", lambda: hass.posts)
+        assert any("--action=cancel=" in c for c in calls()), calls()
+    finally:
+        await close()
+
+
+async def test_ends_with_uv():
+    """Quickshell kills only uv, the parent of the doorbell, and does so without warning."""
+    with tempfile.TemporaryDirectory() as tmp:
+        config = Path(tmp) / "config.json"
+        config.write_text(json.dumps({"server": "http://127.0.0.1:9", **BELL}))
+        env = {**os.environ, "DOORBELL_CONFIG": str(config), "XDG_CONFIG_HOME": tmp}
+        uv = await asyncio.create_subprocess_exec(str(SCRIPT), env=env, stderr=asyncio.subprocess.DEVNULL)
+        children = lambda: [int(p) for t in Path(f"/proc/{uv.pid}/task").glob("*/children") for p in t.read_text().split()]
+        await until("starts below uv", children)
+        await asyncio.sleep(2)
+        child = children()[0]
+        uv.kill()
+        await uv.wait()
+        try:
+            await until("ends with uv", lambda: not Path(f"/proc/{child}").exists())
+        except AssertionError:
+            os.kill(child, signal.SIGTERM)
+            raise
+
+
 async def test_without_opener():
     _, hass, calls, close = await scenario(BELL, click="default", confirm=0)
     try:
@@ -167,7 +198,7 @@ async def test_settings():
 
 
 async def main():
-    await asyncio.gather(test_ring_and_open(), test_declined(), test_without_opener(), test_event_entity(), test_settings())
+    await asyncio.gather(test_ring_and_open(), test_declined(), test_dialog_not_shown(), test_ends_with_uv(), test_without_opener(), test_event_entity(), test_settings())
     print("doorbell works")
 
 asyncio.run(main())

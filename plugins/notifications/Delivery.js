@@ -14,10 +14,8 @@ function bypassesQuiet(row) {
   return app === "notify-send" && Number(row.urgency) === CRITICAL
 }
 
-function isImportant(row, doNotDisturb, important) {
-  var app = String((row && row.app) || "")
-  if (doNotDisturb) return !!important && important.overDoNotDisturb.indexOf(app) >= 0
-  return Number(row && row.urgency) === CRITICAL || (!!important && important.overFullscreen.indexOf(app) >= 0)
+function listed(row, names) {
+  return Array.isArray(names) && names.indexOf(String((row && row.app) || "")) >= 0
 }
 
 // The buttons a card offers, in the order it draws them and the number keys
@@ -53,8 +51,10 @@ function quietReason(row, doNotDisturb, fullscreen, important) {
   if (!doNotDisturb && !fullscreen) return ""
   if (bypassesQuiet(row)) return ""
   if (String((row && row.code) || "")) return ""
-  if (isImportant(row, doNotDisturb, important)) return ""
-  return doNotDisturb ? "silenced" : "fullscreen"
+  if (doNotDisturb && !listed(row, important && important.overDoNotDisturb)) return "silenced"
+  var critical = Number(row && row.urgency) === CRITICAL
+  if (fullscreen && !critical && !listed(row, important && important.overFullscreen)) return "fullscreen"
+  return ""
 }
 
 // A summary that opens with its own glyph ("󰂚  Silenced": one code point, two

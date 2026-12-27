@@ -5,6 +5,7 @@
     "plugins/apps",
     "plugins/confirm",
     "plugins/doorbell",
+    "plugins/emojis",
     "plugins/focus",
     "plugins/frames",
     "plugins/layout",

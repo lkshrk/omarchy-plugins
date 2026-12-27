@@ -9,7 +9,7 @@ Item {
   Process {
     id: watcher
     // pdeathsig: a crashed shell would otherwise leave a second watcher behind.
-    command: ["setpriv", "--pdeathsig", "TERM", decodeURIComponent(root.script)]
+    command: ["setpriv", "--pdeathsig", "TERM", "systemd-cat", "--identifier", "vram-watch", decodeURIComponent(root.script)]
     running: true
     onExited: restart.start()
   }

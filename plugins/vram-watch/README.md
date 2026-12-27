@@ -32,4 +32,4 @@ kernel_alerts=1
 After a warning, usage has to fall below the reset value before the plugin warns again. Changes
 apply after `omarchy plugin disable lkshrk.vram-watch` and `omarchy plugin enable lkshrk.vram-watch`.
 
-`./vram-watch --once` prints the current usage.
+`./vram-watch --once` prints the current usage; `journalctl --user -t vram-watch` shows past warnings.

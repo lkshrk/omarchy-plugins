@@ -1,0 +1,113 @@
+diff --color -ru old/TrayModel.js new/TrayModel.js
+--- a/TrayModel.js
++++ b/TrayModel.js
+@@ -9,6 +9,15 @@
+     || text(item.tooltipTitle).indexOf(name) !== -1
+ }
+ 
++// The entry of the "menus" setting for this item, matched by title: Wine items get a new id every launch.
++function customMenu(item, menus) {
++  if (!item || !Array.isArray(menus)) return null
++  for (var i = 0; i < menus.length; i++) {
++    if (menus[i] && text(menus[i].title) !== "" && text(menus[i].title) === text(item.title)) return menus[i]
++  }
++  return null
++}
++
+ function entryId(entry) {
+   if (typeof entry === "string") return entry
+   if (entry && typeof entry === "object") {
+diff --color -ru old/Tray.qml new/Tray.qml
+--- a/Tray.qml
++++ b/Tray.qml
+@@ -15,6 +15,8 @@
+   property bool expanded: false
+   property bool managePopupOpen: false
+   property bool trayMenuOpen: false
++  // Rows of an item's own menu from the settings; same fields as a QsMenuEntry.
++  property var customRows: null
+   property var activeTrayItem: null
+   property var activeTrayAnchor: null
+   readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
+@@ -76,7 +78,8 @@
+   property var submenuStack: []
+   readonly property int submenuDepth: submenuStack.length
+   readonly property string currentTitle: submenuDepth > 0 ? submenuStack[submenuDepth - 1].title : ""
+-  readonly property var currentChildren: submenuDepth > 0
++  readonly property var currentChildren: customRows ? customRows
++    : submenuDepth > 0
+     ? submenuStack[submenuDepth - 1].opener.children
+     : trayMenuOpener.children
+ 
+@@ -143,14 +146,52 @@
+     trayMenuOpen = false
+   }
+ 
++  function run(command) {
++    Quickshell.execDetached(["sh", "-c", String(command)])
++  }
++
++  function iconUrl(icon) {
++    var name = String(icon || "")
++    if (name.indexOf("~/") === 0) name = Quickshell.env("HOME") + name.slice(1)
++    if (name.indexOf("/") === 0) return "file://" + name
++    return name ? Quickshell.iconPath(name, true) : ""
++  }
++
++  function rowsFor(items) {
++    return items.map(function(row) {
++      return {
++        text: String(row.text || ""), icon: iconUrl(row.icon), enabled: true, isSeparator: !!row.separator,
++        hasChildren: false, buttonType: QsMenuButtonType.None, checkState: Qt.Unchecked,
++        triggered: function() { if (row.command) root.run(row.command) }
++      }
++    })
++  }
++
++  function customClick(item) {
++    var custom = TrayModel.customMenu(item, settings.menus)
++    if (!custom || !custom.click) return false
++    run(custom.click)
++    return true
++  }
++
+   function openTrayMenu(item, anchorItem, mouse) {
+     if (!item) return
++    var custom = TrayModel.customMenu(item, settings.menus)
++    if (custom && Array.isArray(custom.items) && custom.items.length > 0) {
++      resetTrayMenu()
++      customRows = rowsFor(custom.items)
++      activeTrayItem = item
++      activeTrayAnchor = anchorItem
++      trayMenuOpen = true
++      return
++    }
++    customRows = null
+ 
+     // Apps that draw their own context menu (Windows apps under Wine) publish
+     // no D-Bus menu, and Quickshell can only show D-Bus menus. Ask the app
+     // for its menu instead.
+     if (!item.hasMenu) {
+-      Util.execArgv(["omarchy-tray-context-menu", item.id])
++      Util.execArgv([Qt.resolvedUrl("tray-context-menu").toString().replace("file://", ""), item.id])
+       return
+     }
+ 
+@@ -222,7 +263,7 @@
+   function persistTrayState(pinned, hidden) {
+     if (!root.bar || !root.bar.shell || typeof root.bar.shell.updateEntryInline !== "function") return
+     var id = root.moduleName || "omarchy.tray"
+-    root.bar.shell.updateEntryInline(id, { id: id, pinned: pinned, hidden: hidden })
++    root.bar.shell.updateEntryInline(id, Object.assign({}, settings, { id: id, pinned: pinned, hidden: hidden }))
+   }
+ 
+   function togglePin(iid) {
+@@ -988,7 +1029,7 @@
+           trayItemRoot.modelData.secondaryActivate()
+         } else if (trayItemRoot.modelData.onlyMenu) {
+           trayItemRoot.displayMenu(mouse)
+-        } else {
++        } else if (!root.customClick(trayItemRoot.modelData)) {
+           trayItemRoot.modelData.activate()
+         }
+       }

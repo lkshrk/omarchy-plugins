@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "lkshrk.tray",
+  "name": "Tray",
+  "version": "1.0.0",
+  "author": "Omarchy",
+  "description": "Omarchy's system tray, with your own menus and working menus for Windows apps",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Tray.qml"
+  },
+  "barWidget": {
+    "displayName": "Tray",
+    "description": "System tray with your own menus",
+    "category": "Status",
+    "allowMultiple": false
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.tray"
+  }
+}

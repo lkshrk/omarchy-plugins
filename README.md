@@ -16,6 +16,7 @@ A collection of [Omarchy](https://omarchy.org) shell plugins in one repo.
 | [Notifications](plugins/notifications) | Chosen apps get through fullscreen and Do Not Disturb |
 | [Password Prompt](plugins/polkit) | Password prompt for admin tasks on the monitor you are using |
 | [Snap](plugins/snap) | Arrow keys move windows into halves and thirds, tiled ones too |
+| [Tray](plugins/tray) | Omarchy's system tray with your own menus, and working menus for Windows apps |
 | [VRAM Watch](plugins/vram-watch) | Warns before a full NVIDIA GPU freezes the desktop |
 
 ## Install
@@ -43,13 +44,13 @@ omarchy plugin enable lkshrk.confirm
 ```bash
 tests/check.sh                    # validate with the installed Omarchy
 tests/check.sh <omarchy checkout> # also install every plugin, if that checkout supports it
-lua tests/focus.lua                # test Focus against a fake Hyprland; also alttab, frames, layout, snap
+lua tests/focus.lua                # test Focus against a fake Hyprland; also alttab, frames, layout, snap, tray
 tests/vram-watch.sh                # test VRAM Watch with fake GPU tools
 python3 tests/doorbell.py          # test Doorbell against a stand-in Home Assistant
 tests/apps.sh                      # test the app scripts with stand-in processes
-tests/lock.sh                      # test the lock screen offscreen; also emojis.sh, notifications.sh, polkit.sh
+tests/lock.sh                      # test the lock screen offscreen; also emojis.sh, notifications.sh, polkit.sh, tray.sh
 ```
 
 ## Licence
 
-[MIT](LICENSE). The lock screen is based on Omarchy and keeps [its copyright notice](plugins/lock/LICENSE).
+[MIT](LICENSE). The lock screen, notifications and tray are based on Omarchy and keep its copyright notice.

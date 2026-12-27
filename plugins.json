@@ -13,6 +13,7 @@
     "plugins/notifications",
     "plugins/polkit",
     "plugins/snap",
+    "plugins/tray",
     "plugins/vram-watch"
   ]
 }

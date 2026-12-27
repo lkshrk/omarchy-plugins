@@ -1,0 +1,38 @@
+# Omarchy plugins
+
+A collection of [Omarchy](https://omarchy.org) shell plugins in one repo.
+
+| Plugin | What it does |
+|---|---|
+| [Confirm Dialog](plugins/confirm) | Yes/no dialog for scripts, in Omarchy's look |
+
+## Install
+
+With an Omarchy that supports repos with several plugins
+([proposal](https://github.com/omacom/omarchy/discussions/24555)):
+
+```bash
+omarchy plugin add https://github.com/lkshrk/omarchy-plugins --plugin lkshrk.confirm --enable
+```
+
+Until then, clone the repo and link the plugin you want:
+
+```bash
+git clone https://github.com/lkshrk/omarchy-plugins ~/.local/share/omarchy-plugins
+ln -s ~/.local/share/omarchy-plugins/plugins/confirm ~/.config/omarchy/plugins/lkshrk.confirm
+omarchy plugin enable lkshrk.confirm
+```
+
+## Layout
+
+`plugins.json` lists the plugin folders. Each folder is a complete plugin with its own
+`manifest.json` and README, and uses nothing outside itself.
+
+```bash
+tests/check.sh                    # validate with the installed Omarchy
+tests/check.sh <omarchy checkout> # also install every plugin, if that checkout supports it
+```
+
+## Licence
+
+[MIT](LICENSE)

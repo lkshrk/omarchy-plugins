@@ -25,7 +25,9 @@ local function new_group(w)
 end
 
 local run = {
-  float = function(a) a.window.floating = a.action == "enable" end,
+  float = function(a)
+    for _, w in ipairs(a.window.group and a.window.group.members or { a.window }) do w.floating = a.action == "enable" end
+  end,
   resize = function(a) a.window.size = { x = a.x, y = a.y } end,
   center = function() end, alter_zorder = function() end, pin = function() end,
   fullscreen_state = function(a) a.window.fullscreen = a.internal end,
@@ -181,6 +183,10 @@ close(music); close(chat); music = open("music", "10"); chat = open("chat", "10"
 assert(has(music, "half-right") and has(chat, "half-left"), "the saved half counts, not the order of opening")
 local popup = open("popup", "10")
 assert(popup.floating and popup.workspace.name == "10" and not popup.group, "an unlisted window floats over the halves")
+mail = open("mail", "10"); assert(together(mail, music))
+popup = open("popup", "10", { join = mail })
+assert(popup.floating and not popup.group and not mail.floating and not music.floating, "a popup grouped by Hyprland leaves the tabs alone")
+close(mail); close(popup)
 focus(chat); chat.fullscreen = 2; calls = {}
 M.half("right")()
 assert(#calls == 0, "a fullscreen window keeps its place")

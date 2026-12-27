@@ -39,6 +39,13 @@ local function add_workspaces()
   end
 end
 
+-- Omarchy's helper also records which apps float, for its floating workspaces.
+local function add_rule(class, rule)
+  if o and o.window then return o.window(class, rule) end
+  rule.match = { class = class }
+  hl.window_rule(rule)
+end
+
 local function add_apps()
   for _, app in ipairs(L.options.apps) do
     local classes = {}
@@ -48,10 +55,8 @@ local function add_apps()
     end
     -- An app that copies frames opens where it was asked for and is placed from there.
     if not app.copy then
-      hl.window_rule({
-        match = { class = "(?i)^(" .. table.concat(classes, "|") .. ")$" },
-        workspace = app.workspace, float = L.has_slots(app.workspace) or nil,
-      })
+      local rule = { workspace = app.workspace, float = L.has_slots(app.workspace) or nil }
+      add_rule("(?i)^(" .. table.concat(classes, "|") .. ")$", rule)
     end
   end
 end

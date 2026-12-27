@@ -5,7 +5,9 @@ return function(L)
   -- Windows taking another window's frame; their move event arrives after L.placing is reset.
   local copying = {}
 
+  -- Hyprland adds a new window to the focused group by itself, and floating one member floats them all.
   local function float(w, on)
+    if on then L.ungroup(w) end
     hl.dispatch(hl.dsp.window.float({ action = on and "enable" or "disable", window = w }))
   end
 
@@ -60,7 +62,6 @@ return function(L)
     -- Proton games share their class with launchers left open beside them, so these never become extras.
     if (w.fullscreen or 0) ~= 0 or (w.workspace and L.games[w.workspace.name]) then return end
     hl.dispatch(hl.dsp.window.tag({ tag = "+secondary", window = w }))
-    L.ungroup(w)
     float_centered(w)
   end)
 

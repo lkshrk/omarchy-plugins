@@ -4,9 +4,12 @@ A collection of [Omarchy](https://omarchy.org) shell plugins in one repo.
 
 | Plugin | What it does |
 |---|---|
+| [Alt-Tab](plugins/alttab) | Window switcher with previews, last used window first |
 | [Confirm Dialog](plugins/confirm) | Yes/no dialog for scripts, in Omarchy's look |
 | [Focus](plugins/focus) | Mouse follows your shortcuts between screens, focused windows come to the front |
+| [Frames](plugins/frames) | Floating windows open where you last left them |
 | [Lock Screen](plugins/lock) | Omarchy's lock screen with the password field on your main monitor only |
+| [Snap](plugins/snap) | Arrow keys move windows into halves and thirds, tiled ones too |
 | [VRAM Watch](plugins/vram-watch) | Warns before a full NVIDIA GPU freezes the desktop |
 
 ## Install
@@ -34,7 +37,7 @@ omarchy plugin enable lkshrk.confirm
 ```bash
 tests/check.sh                    # validate with the installed Omarchy
 tests/check.sh <omarchy checkout> # also install every plugin, if that checkout supports it
-lua tests/focus.lua                # test Focus against a fake Hyprland
+lua tests/focus.lua                # test Focus against a fake Hyprland; also alttab, frames, snap
 tests/lock.sh                      # test Lock Screen offscreen, without locking anything
 tests/vram-watch.sh                # test VRAM Watch with fake GPU tools
 ```

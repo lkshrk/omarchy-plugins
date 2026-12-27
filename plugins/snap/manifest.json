@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "lkshrk.snap",
+  "name": "Snap",
+  "version": "1.0.0",
+  "author": "lkshrk",
+  "description": "Moves windows into halves and thirds of the screen with the arrow keys, tiled windows too",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}

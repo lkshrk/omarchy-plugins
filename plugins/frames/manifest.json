@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "lkshrk.frames",
+  "name": "Frames",
+  "version": "1.0.0",
+  "author": "lkshrk",
+  "description": "Opens floating windows at the size and place where you last left them",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}
